@@ -3,7 +3,6 @@ node_modules
 
 # Build output
 dist
-.turbo
 
 # Auto-generated lesson data
 apps/web/src/lib/lessons-data.ts
@@ -36,3 +35,8 @@ coverage/
 # Bun
 *.local
 bun.lock.hash
+
+# design-skill run artefacts (the waiver record stays)
+apps/web/.taste-skill/*
+!apps/web/.taste-skill/waivers.json
+apps/web/shots/

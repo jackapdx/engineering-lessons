@@ -2,7 +2,7 @@
   import { listLessons, buildQuiz, type QuizQuestion } from './lessons-api';
   import { isCompleted, resetProgress, getCompletedCount, getCompletedSlugs, getHideCompleted, setHideCompleted } from './progress-store';
   import FlashQuiz from './FlashQuiz.svelte';
-  import type { LessonMeta } from 'shared';
+  import type { LessonMeta } from './types';
 
   let { navigate }: { navigate: (to: string) => void } = $props();
 
@@ -149,9 +149,9 @@
   {:else if overview}
     <!-- Hero -->
     <div class="text-center mb-10 animate-maha-slide-up">
-      <button onclick={() => navigate('')} class="inline-block text-xs text-surface-400 hover:text-emerald-600 dark:text-surface-500 dark:hover:text-emerald-400 transition-maha mb-6 border-0 bg-transparent cursor-pointer" style="font-family: var(--font-family-heading); letter-spacing: 0.05em;">
+      <a href="../" class="inline-block text-xs text-surface-400 hover:text-emerald-600 dark:text-surface-500 dark:hover:text-emerald-400 transition-maha mb-6 no-underline" style="font-family: var(--font-family-heading); letter-spacing: 0.05em;">
         ← Home
-      </button>
+      </a>
       <h1 class="text-3xl sm:text-4xl font-bold text-surface-900 dark:text-surface-50 mb-3 tracking-tight" style="font-family: var(--font-family-heading); letter-spacing: -0.02em;">
         {overview.title}
       </h1>

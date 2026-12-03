@@ -1,0 +1,3 @@
+[
+  {"check": "focus-visible", "target": "button.ui-pause.loop-pause", "reason": "the kit's own pause disc (assets/ui/ui.js) inside the hero's lit painted frame; its ring is the kit's system.css :focus-visible, which this page does not touch"}
+]
