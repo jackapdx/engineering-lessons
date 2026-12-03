@@ -9,7 +9,6 @@
   "scripts": {
     "dev": "bun run --cwd apps/web dev",
     "build": "bun run --cwd apps/web build",
-    "prebuild": "bun run --cwd apps/web prebuild",
     "typecheck": "bun run --cwd apps/web typecheck",
     "lint": "oxlint --ignore-pattern 'apps/web/public/assets/**' --ignore-pattern 'apps/web/.taste-skill/**'",
     "lint:fix": "oxlint --fix --ignore-pattern 'apps/web/public/assets/**' --ignore-pattern 'apps/web/.taste-skill/**'",
