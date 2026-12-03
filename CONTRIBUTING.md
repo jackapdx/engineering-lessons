@@ -1,6 +1,6 @@
-# learning-loop-app
+# engineering-lessons
 
-Welcome to the **learning-loop-app** project!
+Welcome to the **engineering-lessons** project!
 
 ## Getting Started
 
@@ -21,7 +21,7 @@ Before submitting a PR, make sure all checks pass:
 ```bash
 bun run lint
 bun run format:check
-bun run test
+bun run typecheck
 ```
 
 ## Commit Convention
@@ -44,3 +44,7 @@ We follow [Conventional Commits](https://www.conventionalcommits.org/):
 ## Need Help?
 
 Ask in the team Slack channel or open a Discussion on GitHub.
+
+## License of contributions
+
+By sending a pull request you agree that your contribution is licensed like the part it changes: lessons and text under CC BY-NC 4.0, code under PolyForm Noncommercial 1.0.0. See `LICENSE`.

@@ -1,6 +1,6 @@
 # System Design
 
-Interactive learning platform for system design & infrastructure — 79 lessons across System Design, Chat, PostgreSQL, Cloud, and more. Built as a fully static site deployable to any static host.
+Interactive learning platform for system design & infrastructure: 83 lessons across System Design, Chat, PostgreSQL, Cloud, and more. Built as a fully static site deployable to any static host.
 
 > Uses the **Learning Loop** pedagogy: Orient → Attempt → Feedback → Explain → Extend → Checkpoint → Reflect
 
@@ -22,7 +22,7 @@ lessons/*.md ──[prebuild]──► lessons-data.ts ──[vite build]──�
 | Monorepo | Turborepo + Bun workspaces |
 | Hosting | Cloudflare Pages (static) |
 
-> **No server required.** All lesson content is pre-rendered at build time into static JSON. The output is pure HTML, CSS, and JS — zero runtime dependencies.
+> **No server required.** All lesson content is pre-rendered at build time into static JSON. The output is pure HTML, CSS, and JS: zero runtime dependencies.
 
 ## Getting Started
 
@@ -47,7 +47,7 @@ bun run dev     # starts Vite dev server via Turborepo
 The dev server runs at `http://localhost:5173`.
 
 > [!TIP]
-> During development, the Vite plugin watches `lessons/*.md` and auto-regenerates lesson data on every change — no manual `prebuild` needed while the dev server is running.
+> During development, the Vite plugin watches `lessons/*.md` and auto-regenerates lesson data on every change, so no manual `prebuild` needed while the dev server is running.
 
 ### Build
 
@@ -120,7 +120,7 @@ prerequisites: [01-intro]
 # Lesson Title (ชื่อภาษาไทย)
 
 ## Orient
-Sets the context — why this topic matters for senior engineers.
+Sets the context: why this topic matters for senior engineers.
 
 ## Attempt
 A hands-on challenge with realistic scenarios and multiple-choice options.
@@ -148,7 +148,7 @@ Summary, key takeaways, and related topics.
 cd apps/web && bun run prebuild
 #    ├─ Reads all lesson .md files
 #    ├─ Parses markdown → HTML (with syntax highlighting, wikilinks, tables)
-#    └─ Outputs src/lib/lessons-data.ts (~970 KB for 79 lessons)
+#    └─ Outputs src/lib/lessons-data.ts (~970 KB for 83 lessons)
 
 # Static build
 bun run build
@@ -160,7 +160,7 @@ During development, the Vite plugin in `vite.config.ts` watches `lessons/` and a
 ### 3. Runtime
 
 - **Routing:** Hash-based client-side navigation (`#overview`, `#lesson/slug`)
-- **Data:** All 79 lessons bundled as static data — instant load, zero API calls
+- **Data:** All 83 lessons bundled as static data, instant load, zero API calls
 - **Answers:** Embedded in the bundle, revealed only on user click
 - **Progress:** Persisted via `localStorage`
 - **Dark mode:** Automatic via `prefers-color-scheme`, toggle persisted in `localStorage`
@@ -196,4 +196,4 @@ MIT
 
 ---
 
-Static · Svelte 5 · Learning Loop · 79 lessons
+Static · Svelte 5 · Learning Loop · 83 lessons
