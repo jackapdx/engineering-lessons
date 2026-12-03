@@ -11,19 +11,19 @@ tags: [chat-exp, system-design, distributed]
 
 ## ปฐมนิเทศ (Orient)
 
-Dual Write Problem คือหนึ่งใน Distributed Systems Bug ที่อันตรายที่สุด — เกิดขึ้นเมื่อคุณต้องเขียน Database และ Publish Event"พร้อมกัน" แต่ไม่มี Distributed Transaction ปัญหานี้เป็นกับดักที่แม้แต่ Senior ก็พลาด คุณจะได้เรียนรู้ 4 วิธีแก้ พร้อมข้อดีข้อเสียของแต่ละวิธี
+Dual Write Problem เกิดเมื่อต้องเขียน Database และ Publish Event "พร้อมกัน" โดยไม่มี Distributed Transaction ปัญหานี้อันตรายและพลาดง่าย แม้แต่คนมีประสบการณ์ บทนี้เสนอ 4 วิธีแก้ พร้อมข้อดีข้อเสียของแต่ละวิธี
 
 ---
 
 ## ลองทำก่อน (Attempt)
 
-> ✍️ **สถานการณ์:** คุณมี Order Service ที่เมื่อรับออเดอร์แล้วต้อง:
+> **สถานการณ์:** Order Service รับออเดอร์แล้วต้อง
 > 1. เขียน Order ลง PostgreSQL
-> 2. ส่ง Event`OrderCreated` เข้า Kafka/Google PubSub ให้ Notification 📱 Service
+> 2. ส่ง Event `OrderCreated` เข้า Kafka/Google PubSub ให้ Notification Service
 >
-> ** คำถาม:** เกิดอะไรขึ้นถ้า... PostgreSQL เขียนสำเร็จ แต่ Kafka/PubSub publish ไม่สำเร็จ? และ _กลับกัน_ ถ้า Kafka publish สำเร็จ แต่ PostgreSQL เขียนไม่สำเร็จ? ระบบของคุณรับมือกับทั้งสองกรณีได้หรือไม่?
+> **คำถาม:** เกิดอะไรขึ้นถ้า PostgreSQL เขียนสำเร็จ แต่ Kafka/PubSub publish ไม่สำเร็จ แล้ว _กลับกัน_ ถ้า Kafka publish สำเร็จ แต่ PostgreSQL เขียนไม่สำเร็จ ระบบของคุณรับมือทั้งสองกรณีได้ไหม
 
-**✋ หยุดตรงนี้ **— เขียนแนวทางแก้ของคุณก่อนอ่านต่อ
+**หยุดตรงนี้** เขียนแนวทางแก้ของคุณก่อนอ่านต่อ
 
 ---
 
@@ -31,12 +31,12 @@ Dual Write Problem คือหนึ่งใน Distributed Systems Bug ที
 
 | ถ้าคุณตอบว่า... | การวิเคราะห์ |
 |---|---|
-|"ใช้ Transaction — ถ้าอันใดหนึ่งพังก็ Rollback ทั้งคู่" | ⚠️ PostgreSQL กับ PubSub คนละระบบ — ทำ Distributed Transaction ไม่ได้ (ไม่มี 2PC ใน PubSub) |
-|"เขียน DB ก่อน แล้วค่อยส่ง Event — ส่งไม่สำเร็จก็ไม่เป็นไร" | ❌ Notification 📱 Service ไม่รู้ว่ามี Order ใหม่ → ผู้ใช้ไม่ได้ Notification 📱 → ระบบไม่สมบูรณ์ |
-|"ใช้ Outbox Pattern" | ✅ ** ถูกทาง!** เก็บ Event ไว้ใน DB table เดียวกับ Business Data → Atomically ปลอดภัย 🛡️ → Worker ค่อยไปส่ง |
-|"ใช้ CDC (Change Data Capture)" | ✅ ** ถูกต้องเช่นกัน!** อ่านจาก DB Write-ahead Log → ส่ง Event — ไม่ต้องเปลี่ยน Business Logic เลย |
+| "ใช้ Transaction ถ้าอันใดอันหนึ่งพังก็ Rollback ทั้งคู่" | [partial] PostgreSQL กับ PubSub เป็นคนละระบบ ทำ Distributed Transaction ไม่ได้ (PubSub ไม่มี 2PC) |
+| "เขียน DB ก่อน แล้วค่อยส่ง Event ส่งไม่สำเร็จก็ไม่เป็นไร" | [incorrect] Notification Service ไม่รู้ว่ามี Order ใหม่ ผู้ใช้เลยไม่ได้ Notification และระบบไม่สมบูรณ์ |
+| "ใช้ Outbox Pattern" | [correct] **ถูกทาง** เก็บ Event ไว้ใน DB table เดียวกับ Business Data จึง Atomic แล้วให้ Worker ไปส่งทีหลัง |
+| "ใช้ CDC (Change Data Capture)" | [correct] **ถูกเหมือนกัน** อ่านจาก DB Write-ahead Log แล้วส่ง Event ไม่ต้องแก้ Business Logic เลย |
 
-**คนส่วนใหญ่ตอบผิดเพราะ:** ไม่รู้ว่า Distributed Transaction ระหว่างสองระบบที่แตกต่างกัน _ไม่มีอยู่จริง_ — หรือคิดว่า"แค่ Retry" ก็พอ
+**หลายคนตอบผิดเพราะ** ไม่รู้ว่า Distributed Transaction ข้ามสองระบบที่ต่างกัน _ไม่มีอยู่จริง_ หรือคิดว่าแค่ Retry ก็พอ
 
 ---
 
@@ -60,19 +60,18 @@ Dual Write Problem คือหนึ่งใน Distributed Systems Bug ที
 
 ### 4 รูปแบบความล้มเหลว
 
-
 | กรณี | DB Write | PubSub Publish | ผลลัพธ์ |
 |---|---|---|---|
-| 1. Happy Path | ✅ | ✅ | ถูกต้อง |
-| 2. DB พังก่อน | ❌ | ไม่ได้เรียก | ถูกต้อง (แค่ Retry ทั้งหมด) |
-| 3. DB สำเร็จ PubSub พัง | ✅ | ❌ | ❌ **Order อยู่ใน DB แต่ Notification 📱 ไม่ส่ง **|
-| 4. PubSub สำเร็จ DB พัง | ❌ | ✅ | ❌ **Notification 📱 ส่งแล้ว แต่ Order ไม่มีอยู่จริง ** |
+| 1. Happy Path | สำเร็จ | สำเร็จ | ถูกต้อง |
+| 2. DB พังก่อน | พัง | ไม่ได้เรียก | ถูกต้อง (แค่ Retry ทั้งหมด) |
+| 3. DB สำเร็จ PubSub พัง | สำเร็จ | พัง | **ผิด:** Order อยู่ใน DB แต่ Notification ไม่ถูกส่ง |
+| 4. PubSub สำเร็จ DB พัง | พัง | สำเร็จ | **ผิด:** Notification ถูกส่งแล้ว แต่ Order ไม่มีอยู่จริง |
 
-### 4 วิธีแก้ — เรียงจากง่ายไปซับซ้อน
+### 4 วิธีแก้ เรียงจากง่ายไปซับซ้อน
 
-#### วิธีที่ 1: Outbox Pattern (แนะนำที่สุด)
+#### วิธีที่ 1: Outbox Pattern (ใช้บ่อยที่สุด)
 
-Transactional Outbox Pattern ช่วยให้มั่นใจว่า Event จะถูกส่งออกไปอย่างแน่นอน (Guaranteed Delivery) โดยการใช้ประโยชน์จาก ACID properties ของฐานข้อมูล [source: Chris Richardson — Transactional Outbox Pattern]
+Transactional Outbox Pattern ทำให้ Event ถูกส่งออกไปแน่นอน (Guaranteed Delivery) โดยอาศัย ACID properties ของฐานข้อมูล [source: Chris Richardson — Transactional Outbox Pattern]
 
 ```text
 Order Service:
@@ -89,11 +88,11 @@ Outbox Processor (แยก Process):
        UPDATE outbox SET status = 'SENT'
 ```
 
-**ข้อดี:**Atomic (บันทึกใน Transaction เดียว) — ไม่มีวันหาย
-**ข้อเสีย:**At-least-once delivery (ต้องทำ [[../../05-idempotency|Idempotent Consumer]])
-**เมื่อใช้:** เกือบทุกกรณี — นี่คือ Industry Standard
+**ข้อดี:** Atomic (บันทึกใน Transaction เดียว) Event ไม่หาย
+**ข้อเสีย:** At-least-once delivery (Consumer ต้องเป็น [[../05-idempotency|Idempotent Consumer]])
+**ใช้เมื่อ:** เกือบทุกกรณี และเป็นวิธีมาตรฐานของวงการ
 
-#### วิธีที่ 2: CDC — Change Data Capture
+#### วิธีที่ 2: CDC (Change Data Capture)
 
 ```text
 PostgreSQL WAL Log ──▶ Debezium/Kafka Connect ──▶ Kafka/PubSub
@@ -102,9 +101,9 @@ PostgreSQL WAL Log ──▶ Debezium/Kafka Connect ──▶ Kafka/PubSub
                                 โดยไม่ต้องแก้ Business Logic เลย
 ```
 
-**ข้อดี:** ไม่ต้องเปลี่ยน Code เดิม — แค่เสียบเข้าไป
-**ข้อเสีย:** เพิ่ม Infrastructure 🏗️ Complexity (ต้องรัน Debezium)
-**เมื่อใช้:**Microservices เยอะ (10+) ที่แชร์ DB เดียวกัน
+**ข้อดี:** ไม่ต้องเปลี่ยน Code เดิม แค่เสียบเข้าไป
+**ข้อเสีย:** เพิ่ม Infrastructure Complexity (ต้องรัน Debezium)
+**ใช้เมื่อ:** มี Microservices เยอะ (10+) ที่แชร์ DB เดียวกัน
 
 #### วิธีที่ 3: Transactional Outbox + Polling Publisher
 
@@ -124,10 +123,10 @@ connection.on('notification', (msg) => {
 });
 ```
 
-**ข้อดี:**Latency ต่ำกว่า Outbox Polling
+**ข้อดี:** Latency ต่ำกว่า Outbox Polling
 **ข้อเสีย:** เพิ่ม Connection ให้ PostgreSQL
 
-#### วิธีที่ 4: สอง Phase Commit (2PC) — ไม่แนะนำ
+#### วิธีที่ 4: Two-Phase Commit (2PC), ไม่แนะนำ
 
 ```text
 2PC ไม่ทำงานกับ External Systems (PubSub, Kafka)
@@ -140,7 +139,7 @@ Coordinator เป็น Single Point of Failure
 
 ## ขยายความ (Extend)
 
-### Outbox Pattern — Implementation Deep Dive
+### Outbox Pattern: รายละเอียดการ Implement
 
 ```text
 ┌─────────────────────────────────────────────────┐
@@ -160,13 +159,13 @@ Coordinator เป็น Single Point of Failure
    1. INSERT INTO orders + INSERT INTO outbox = Atomic (Transaction เดียว)
    2. Outbox Processor อ่าน outbox WHERE status='PENDING'
    3. Publish to Pub/Sub — ถ้า Fail → ไม่อัปเดต status → ลองใหม่ในรอบหน้า
-   4. At-least-once guarantee → Consumer ต้อง [[../../05-idempotency|Idempotent]]
+   4. At-least-once guarantee → Consumer ต้อง [[../05-idempotency|Idempotent]]
 ```
 
-### คำถามที่ผู้สัมภาษณ์ชอบถาม:"Outbox Processor ใช้ Pull แบบไหน?"
+### คำถามที่ผู้สัมภาษณ์ชอบถาม: "Outbox Processor ใช้ Pull แบบไหน?"
 
-**คำตอบระดับ Senior:**
->"ผมใช้ Polling Interval แบบ Adaptive: ปกติ Poll ทุก 2 วินาที แต่ถ้าเจอ Records เยอะในรอบก่อน → ลด Interval เหลือ 100ms ถ้าไม่มี Records → เพิ่มเป็น 5 วินาที เราเรียกสิ่งนี้ว่า Adaptive Polling — มันบาลานซ์ระหว่าง Latency กับ DB Load ได้ดี"
+**ตัวอย่างคำตอบ:**
+> "ผมใช้ Polling Interval แบบ Adaptive ปกติ Poll ทุก 2 วินาที ถ้ารอบก่อนเจอ Records เยอะ ก็ลด Interval เหลือ 100ms ถ้าไม่มี Records ก็เพิ่มเป็น 5 วินาที เรียกว่า Adaptive Polling ช่วยบาลานซ์ระหว่าง Latency กับ DB Load"
 
 ### เมื่อ Outbox โตขึ้น: Tombstone Strategy
 
@@ -179,7 +178,7 @@ Cron Job ลบ Records เก่ากว่า 7 วัน (ที่ status='
 หรือใช้ TTL Index ถ้า DB รองรับ
 ```
 
-### กรณีศึกษา: สถาปัตยกรรมระบบแชทจริง — Outbox in Practice
+### กรณีศึกษา: Outbox ในระบบแชทจริง
 
 ```text
 สถาปัตยกรรมระบบแชทตัวอย่าง — Dual Write Patterns:
@@ -218,12 +217,13 @@ Key Learning:
 
 ## จุดตรวจสอบ (Checkpoint)
 
-🎯**Quick Check:** คุณมี User Service ที่เวลา ⏰ User Register ต้อง:
-INSERT INTO users
-Publish`UserRegistered` Event
-ส่ง Welcome Email
+**Quick Check:** User Service ต้องทำสามอย่างเมื่อ User Register
 
-คุณจะเรียงลำดับยังไง? Event ควรส่ง _ก่อน_ หรือ _หลัง_ Welcome Email?
+1. INSERT INTO users
+2. Publish `UserRegistered` Event
+3. ส่ง Welcome Email
+
+คุณจะเรียงลำดับยังไง Event ควรส่ง _ก่อน_ หรือ _หลัง_ Welcome Email
 
 <details>
 <summary>ดูคำตอบ (คลิกเพื่อเปิด)</summary>
@@ -248,14 +248,14 @@ Welcome Email ต้องเป็น _ผลลัพธ์จากการ 
 
 ## สะท้อนคิด (Reflect)
 
-> 💭 กลับไปดู Service ที่คุณเขียน — มีตรงไหนที่เขียน DB แล้วส่ง Event/Message ทันที โดยไม่มี Transactional Guarantee บ้าง? ถ้า Process ตายระหว่างนั้น — ข้อมูลจะหายไปเงียบๆ หรือเปล่า? นี่คือ Bug ที่ตรวจไม่เจอใน Unit Test — มันเจอเฉพาะใน Production เวลา ⏰ 3am
+> กลับไปดู Service ที่คุณเขียน มีตรงไหนที่เขียน DB แล้วส่ง Event/Message ทันที โดยไม่มี Transactional Guarantee บ้าง ถ้า Process ตายระหว่างนั้น ข้อมูลจะหายเงียบ ๆ หรือเปล่า Bug นี้ตรวจไม่เจอใน Unit Test และมักเจอใน Production ตอนตี 3
 
 ---
 
 ## หัวข้อที่เกี่ยวข้อง (Related Topics)
 
-🔗 - [[../../05-idempotency|Idempotency — มาตรฐานการรันงานซ้ำในระบบกระจายตัว]]
-- [[12-distributed-transactions|Distributed Transactions — Saga และ Outbox Pattern]]
-- [[../12-google-pubsub-limitations|Google Pub/Sub — ข้อจำกัดและเมื่อไม่ควรใช้]]
-- [[01-self-recovery|Self Recovery — ระบบซ่อมตัวเองเมื่อพัง]]
-- [[../../02-consistency-vs-availability|CAP Theorem และ Consistency Model]]
+- [[../05-idempotency|Idempotency: การรันงานซ้ำในระบบกระจายตัว]]
+- [[12-distributed-transactions|Distributed Transactions: Saga และ Outbox Pattern]]
+- [[../Messaging/01-google-pubsub|Google Pub/Sub: ข้อจำกัดและเมื่อไม่ควรใช้]]
+- [[01-self-recovery|Self Recovery: ระบบซ่อมตัวเองเมื่อพัง]]
+- [[../02-consistency-vs-availability|CAP Theorem และ Consistency Model]]
