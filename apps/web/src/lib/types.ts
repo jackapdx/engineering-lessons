@@ -34,14 +34,14 @@ export type SectionType =
   | "checkpoint"
   | "reflect"
   // Extended types for alternative content types
-  | "scenario"      // case-study: incident scenario description
-  | "analysis"      // case-study: root cause analysis
-  | "timeline"      // case-study: incident timeline
-  | "commands"      // cheatsheet: command reference
-  | "patterns"      // cheatsheet: pattern reference
-  | "exercise"      // interactive-lab: hands-on exercise
-  | "solution"      // interactive-lab: solution reveal
-  | "resources";    // any type: external links and references
+  | "scenario" // case-study: incident scenario description
+  | "analysis" // case-study: root cause analysis
+  | "timeline" // case-study: incident timeline
+  | "commands" // cheatsheet: command reference
+  | "patterns" // cheatsheet: pattern reference
+  | "exercise" // interactive-lab: hands-on exercise
+  | "solution" // interactive-lab: solution reveal
+  | "resources"; // any type: external links and references
 
 // ── Lesson data types ──
 
@@ -76,7 +76,7 @@ export interface LessonSection {
   checkpointQuestion?: string;
   checkpointAnswer?: string;
   // Extended section metadata
-  lang?: string;           // code language for commands/exercise sections
+  lang?: string; // code language for commands/exercise sections
   difficulty?: "beginner" | "intermediate" | "advanced";
 }
 
