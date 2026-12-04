@@ -74,10 +74,10 @@ To ensure lessons compile cleanly and display correctly without parser or readab
    - Always put labels' colons *outside* the bold tags (e.g., `**Label**: ` instead of `**Label:**` or `**Label**:**`).
 4. **Spacing between Thai and English/Numbers**:
    - Maintain a single space between Thai text and English words or numbers (e.g., `10 วินาที` instead of `10วินาที`, `ระบบ WebSocket` instead of `ระบบWebSocket`).
-5. **Strategic Emoji Usage**:
-   - Use emojis **only as structural visual anchors** in headings (e.g., `## 🎯 ปฐมนิเทศ (Orient)`) or callout blocks/list statuses (e.g., `✅ Correct`, `❌ Incorrect`).
-   - **Avoid inline emojis** inside body paragraphs or normal sentences, as they increase cognitive load, disrupt reading flow, and slow down reading speed.
-   - Emojis should supplement the text, not replace words. The content must remain fully understandable if emojis are removed or fail to render.
+5. **No emoji**:
+   - Write no emoji in lesson text, headings, tables or code comments. Heading names stay exactly as the parser expects (e.g., `## ปฐมนิเทศ (Orient)`).
+   - In Feedback tables start each analysis with a level marker: `[correct]`, `[partial]` or `[incorrect]`. The parser reads these markers instead of ✅, ⚠️ and ❌.
+   - Write plain Thai with English technical terms. No em dashes, no hype, and no full stop at the end of a Thai sentence.
 
 ---
 

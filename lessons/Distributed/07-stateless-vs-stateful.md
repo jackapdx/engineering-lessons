@@ -12,99 +12,112 @@ next: [distributed/08-multi-tenant]
 
 ---
 
-## 🎯 ปฐมนิเทศ (Orient)
+## ปฐมนิเทศ (Orient)
 
-"ระบบเราต้อง Scale แบบ Horizontal ได้" คือคำพูดติดปากของสถาปนิกซอฟต์แวร์ แต่เบื้องหลังความสามารถนั้นคือการออกแบบให้เป็น **Stateless** ให้ได้มากที่สุด อย่างไรก็ตาม ในโลกความเป็นจริง เราไม่สามารถหนี **State** พ้นได้ทั้งหมด (เช่น ฐานข้อมูลหรือระบบแชทแบบ Real-time) บทเรียนนี้จะสอนให้คุณแยกแยะว่าส่วนไหนควรเป็น Stateless เพื่อความง่ายในการขยายระบบ และส่วนไหนต้องยอมเป็น Stateful เพื่อประสิทธิภาพที่เหมาะสม
+ระบบที่ Scale แบบ Horizontal ได้ต้องออกแบบให้เป็น **Stateless** ให้มากที่สุด แต่เราหนี **State** ไม่พ้นทั้งหมด เช่น ฐานข้อมูลหรือระบบแชทแบบ Real-time บทนี้ช่วยแยกว่าส่วนไหนควรเป็น Stateless เพื่อให้ขยายระบบง่าย และส่วนไหนต้องยอมเป็น Stateful เพื่อประสิทธิภาพ
 
 ---
 
-## 🧪 ลองทำก่อน (Attempt)
+## ลองทำก่อน (Attempt)
 
-> ✍️**สถานการณ์**:คุณกำลังออกแบบระบบ **Shopping Cart** สำหรับเว็บ E-commerce ขนาดใหญ่ที่มีผู้ใช้หลักล้านคน ทีมงานถกเถียงกันเรื่องการเก็บข้อมูลสินค้าในตะกร้า:
-> 1. เก็บไว้ใน **Memory ของ Web Server** โดยตรง (รวดเร็วมาก)
-> 2. เก็บไว้ใน **Redis**(Stateless server, Stateful storage)
-> 3. เก็บไว้ใน **Signed Cookie/JWT** ที่ Client (ไม่ต้องมี Server storage เลย)
+> **สถานการณ์:** คุณออกแบบระบบ **Shopping Cart** ให้เว็บ E-commerce ขนาดใหญ่ที่มีผู้ใช้หลักล้านคน ทีมเถียงกันเรื่องที่เก็บสินค้าในตะกร้า:
+> 1. เก็บใน **Memory ของ Web Server** โดยตรง (เร็วมาก)
+> 2. เก็บใน **Redis** (Stateless server, Stateful storage)
+> 3. เก็บใน **Signed Cookie/JWT** ที่ Client (ไม่ต้องมี Server storage เลย)
 >
->**คำถาม**:หากคุณต้องรองรับ Traffic ที่พุ่งสูงขึ้น 10 เท่าในวัน Black Friday และต้องการเพิ่ม Web Server จาก 2 เครื่องเป็น 20 เครื่อง"ทันที" โดยไม่ให้ผู้ใช้ตกใจว่า"ของในตะกร้าหายไปไหน" คุณจะเลือกวิธีใด? และวิธีนั้นมีข้อเสีย (Trade-off 🤝) อย่างไร?**หยุดตรงนี้ก่อน**— ลองนึกภาพตามว่าถ้า Server เครื่องที่ผู้ใช้คนนั้นต่ออยู่เกิดตายขึ้นมา ข้อมูลจะยังอยู่ไหม?
+> **คำถาม:** วัน Black Friday Traffic พุ่งขึ้น 10 เท่า และคุณต้องเพิ่ม Web Server จาก 2 เครื่องเป็น 20 เครื่อง "ทันที" โดยที่ของในตะกร้าผู้ใช้ต้องไม่หาย คุณจะเลือกวิธีไหน และวิธีนั้นมีข้อเสีย (Trade-off) อะไร
+
+**หยุดตรงนี้ก่อน** ลองนึกดูว่าถ้า Server เครื่องที่ผู้ใช้คนนั้นต่ออยู่ตายขึ้นมา ข้อมูลจะยังอยู่ไหม
 
 ---
 
-## 💬 ผลตอบรับ (Feedback)
+## ผลตอบรับ (Feedback)
 
 | หากคุณตอบว่า... | การวิเคราะห์ |
 |:---|:---|
-|"เก็บใน Memory ของ Server" | **อันตราย!** หาก Load Balancer ส่งผู้ใช้ไปเครื่องอื่น หรือเครื่องนั้น Restart ข้อมูลจะหายทันที (Stateful logic ที่ Scale ยาก) |
-|"เก็บใน Signed Cookie/JWT" | ⚠️**เกือบใช่!** ทำให้ Server เป็น Stateless สมบูรณ์แบบ แต่มีข้อจำกัดเรื่องขนาดข้อมูล (4KB) และความปลอดภัยหากต้องเก็บข้อมูลเยอะๆ |
-|"เก็บใน Redis" | **Senior-level!** นี่คือแนวทาง **Stateless App with External State**— Server แต่ละเครื่องไม่มีสถานะของตัวเอง ทำให้สลับเครื่องไปมาได้โดยข้อมูลไม่หาย |
+| "เก็บใน Memory ของ Server" | [incorrect] **เสี่ยงมาก** ถ้า Load Balancer ส่งผู้ใช้ไปเครื่องอื่น หรือเครื่องนั้น Restart ข้อมูลจะหายทันที (Stateful logic ที่ Scale ยาก) |
+| "เก็บใน Signed Cookie/JWT" | [partial] **เกือบถูก** Server เป็น Stateless สมบูรณ์ แต่ถ้าเก็บใน Cookie จะติดขีดจำกัดของ Browser ที่ราว 4KB ต่อ Cookie (เป็นขีดจำกัดของ Cookie ไม่ใช่ของ JWT) และมีความเสี่ยงด้านความปลอดภัยถ้าต้องเก็บข้อมูลเยอะ |
+| "เก็บใน Redis" | [correct] **ถูก** นี่คือแนวทาง **Stateless App with External State** Server แต่ละเครื่องไม่มีสถานะของตัวเอง จึงสลับเครื่องไปมาได้โดยข้อมูลไม่หาย |
 
-**ทำไมคนส่วนใหญ่ถึงพลาด?** เพราะคิดถึงแต่"ความเร็ว" (In-memory latency ⚡) แต่ลืมคิดถึง"ความยืดหยุ่น" (Elasticity) ของระบบกระจายตัว
+**ทำไมหลายคนพลาด** เพราะคิดถึงแต่ความเร็ว (In-memory latency) แล้วลืมเรื่องความยืดหยุ่น (Elasticity) ของระบบกระจายตัว
 
 ---
 
 ### คำอธิบาย (Explain)
 
-การตัดสินใจเลือกระหว่าง Stateless และ Stateful คือรากฐานของการวางโครงสร้างระบบ ซึ่งจะส่งผลโดยตรงต่อความสามารถในการขยายตัว (Scalability) และความซับซ้อนในการจัดการ [source: Microsoft Azure Architecture Center — Stateless vs. Stateful]
+การเลือกระหว่าง Stateless กับ Stateful เป็นรากฐานของโครงสร้างระบบ มีผลโดยตรงต่อ Scalability และความซับซ้อนในการดูแล [source: Microsoft Azure Architecture Center — Stateless vs. Stateful]
 
 ### 1. Stateless (ไร้สถานะ)
 
-คือแนวคิดที่ Server แต่ละเครื่อง **"ไม่จำ"** อะไรเลยเกี่ยวกับคำขอก่อนหน้า (Request) ทุกคำขอที่ส่งมาต้องมีข้อมูลครบถ้วนในตัวเอง หรือไปดึงมาจากแหล่งเก็บข้อมูลกลาง (Centralized Store)
+Server แต่ละเครื่อง **"ไม่จำ"** อะไรเกี่ยวกับ Request ก่อนหน้า ทุก Request ต้องมีข้อมูลครบในตัวเอง หรือไปดึงจากแหล่งเก็บข้อมูลกลาง (Centralized Store)
 
-*   **ข้อดี**:Scale ง่ายมาก (Horizontal Scaling), ทำ Load Balancing ง่าย (Round Robin ได้เลย), ระบบทนทาน (Fault Tolerant) เพราะเครื่องไหนตายก็แทนกันได้
-*   **ตัวอย่าง**:REST API ที่ใช้ JWT, ระบบคำนวณภาษี, Web Server ทั่วไป
+- **ข้อดี:** Scale ง่ายมาก (Horizontal Scaling), ทำ Load Balancing ง่าย (Round Robin ได้เลย), ทนทาน (Fault Tolerant) เพราะเครื่องไหนตายก็แทนกันได้
+- **ตัวอย่าง:** REST API ที่ใช้ JWT, ระบบคำนวณภาษี, Web Server ทั่วไป
 
 ### 2. Stateful (มีสถานะ)
 
-คือแนวคิดที่ Server **"จำ"** ข้อมูลของผู้ใช้ไว้ในตัวเอง (In-process/In-memory) การสื่อสารครั้งต่อไปต้องคุยกับ Server"เครื่องเดิม" เท่านั้นถึงจะเข้าใจกัน
+Server **"จำ"** ข้อมูลของผู้ใช้ไว้ในตัวเอง (In-process/In-memory) การคุยครั้งต่อไปต้องไปที่ Server "เครื่องเดิม" เท่านั้น
 
-*   **ข้อดี**: ประสิทธิภาพสูงมาก (Latency ต่ำที่สุดเพราะไม่ต้องคุยกับ DB/Network), เหมาะกับงานที่ต้องคุยกันต่อเนื่องตลอดเวลา
-*   **ตัวอย่าง**:ฐานข้อมูล (PostgreSQL), ระบบแชท (WebSockets), ระบบเกมออนไลน์
+- **ข้อดี:** ประสิทธิภาพสูง Latency ต่ำที่สุดเพราะไม่ต้องคุยกับ DB หรือ Network และเหมาะกับงานที่ต้องคุยต่อเนื่องตลอด
+- **ตัวอย่าง:** ฐานข้อมูล (PostgreSQL), ระบบแชท (WebSockets), ระบบเกมออนไลน์
 
 ### ตารางเปรียบเทียบเชิงลึก
 
 | หัวข้อเปรียบเทียบ | Stateless | Stateful |
 |:---|:---|:---|
-|**การขยายระบบ (Scaling)**| ง่ายมาก (แค่เพิ่มเครื่อง) | ยาก (ต้องจัดการ Data Consistency) |
-|**การกระจายโหลด**| ใช้ Load Balancer แบบทั่วไปได้ | ต้องใช้ **Sticky Sessions**(Session Affinity) |
-|**ความทนทาน (Resilience)**| สูงมาก เครื่องแทนกันได้หมด | ต่ำ เครื่องตายข้อมูลในตัวหายทันที |
-|**ความซับซ้อน**| โค้ดง่าย แต่ต้องจัดการที่เก็บข้อมูลกลาง | โค้ดซับซ้อน (Concurrency, Locks) |
+| **การขยายระบบ (Scaling)** | ง่ายมาก (แค่เพิ่มเครื่อง) | ยาก (ต้องจัดการ Data Consistency) |
+| **การกระจายโหลด** | ใช้ Load Balancer แบบทั่วไปได้ | ต้องใช้ **Sticky Sessions** (Session Affinity) |
+| **ความทนทาน (Resilience)** | สูงมาก เครื่องแทนกันได้หมด | ต่ำ เครื่องตายข้อมูลในตัวหายทันที |
+| **ความซับซ้อน** | โค้ดง่าย แต่ต้องจัดการที่เก็บข้อมูลกลาง | โค้ดซับซ้อน (Concurrency, Locks) |
 
 ---
 
-## 🔬 ขยายความ (Extend)
+## ขยายความ (Extend)
 
-### เมื่อไหร่ที่เรา"หนี" Stateful ไม่พ้น?
+### เมื่อไหร่ที่หนี Stateful ไม่พ้น
 
-ในระบบขนาดใหญ่ เรามักจะทำแอปให้เป็น Stateless แต่เราต้องมี **Stateful Infrastructure** มาช่วย **: Distributed Caching (Redis/Memcached):** เพื่อแชร์สถานะระหว่าง Stateless Server **WebSocket Management:** เมื่อผู้ใช้ต่อ Socket กับ Server A แล้ว Server B จะไม่รู้เรื่องด้วย วิธีแก้คือใช้ **Pub/Sub (Redis)** เพื่อบรอดแคสต์ข้อความข้ามเครื่อง **StatefulSets ใน Kubernetes:** หากคุณต้องรัน Database หรือ Kafka บน K8s คุณต้องใช้ StatefulSet เพื่อให้เครื่องนั้นมี"ชื่อเดิม" และ"Storage เดิม" เสมอแม้จะโดนย้ายไปรัน Node อื่น
+ในระบบใหญ่ เรามักทำแอปเป็น Stateless แล้วใช้ **Stateful Infrastructure** มาช่วย:
 
-### กลยุทธ์"Sticky Sessions" (Session Affinity)
+- **Distributed Caching (Redis/Memcached):** แชร์สถานะระหว่าง Stateless Server
+- **WebSocket Management:** เมื่อผู้ใช้ต่อ Socket กับ Server A แล้ว Server B จะไม่รู้เรื่อง วิธีแก้คือใช้ **Pub/Sub (Redis)** กระจายข้อความข้ามเครื่อง
+- **StatefulSets ใน Kubernetes:** ถ้าต้องรัน Database หรือ Kafka บน K8s ให้ใช้ StatefulSet เพื่อให้ Pod ได้ "ชื่อเดิม" และ "Storage เดิม" เสมอ แม้ถูกย้ายไปรันบน Node อื่น
 
-หากจำเป็นต้องใช้ Stateful (เช่น แอปเก่าที่แก้ไม่ได้) Load Balancer จะต้องจดจำว่า IP นี้ต้องไปที่ Server เครื่องเดิมเสมอ:
--**ข้อเสีย**:หาก Server เครื่องนั้นคอขวด (Hot Spot) เราจะไม่สามารถกระจายโหลดไปเครื่องอื่นได้เลย จนกว่า Session จะหมดอายุ
+### กลยุทธ์ Sticky Sessions (Session Affinity)
+
+ถ้าจำเป็นต้องใช้ Stateful (เช่น แอปเก่าที่แก้ไม่ได้) Load Balancer ต้องจำว่า IP นี้ต้องไปที่ Server เครื่องเดิมเสมอ
+
+- **ข้อเสีย:** ถ้า Server เครื่องนั้นเป็นคอขวด (Hot Spot) จะกระจายโหลดไปเครื่องอื่นไม่ได้เลย จนกว่า Session จะหมดอายุ
 
 ---
 
-## ✅ จุดตรวจสอบ (Checkpoint)
+## จุดตรวจสอบ (Checkpoint)
 
-> 🎯**Quick Check:**> 1. หากใช้ JWT ในการทำ Authentication ระบบนั้นถือว่าเป็น Stateless หรือ Stateful?
-> 2. ข้อเสียที่ใหญ่ที่สุดของการเก็บ Session ไว้ใน Memory ของ Web Server คืออะไร?
-> 3. ทำไม Load Balancer ของระบบที่เป็น Stateless ถึงทำงานได้ประสิทธิภาพดีกว่าระบบ Stateful?
+> **Quick Check:**
+> 1. ถ้าใช้ JWT ทำ Authentication ระบบนั้นเป็น Stateless หรือ Stateful
+> 2. ข้อเสียที่ใหญ่ที่สุดของการเก็บ Session ใน Memory ของ Web Server คืออะไร
+> 3. ทำไม Load Balancer ของระบบ Stateless ถึงทำงานได้ดีกว่าระบบ Stateful
 
 <details>
-<summary>ดูเฉลย (คลิกเพื่อเปิด)</summary>**Stateless** เพราะสถานะการล็อกอินถูกเก็บไว้ที่ฝั่ง Client (ในตัว JWT) และ Server ไม่ต้องเก็บสถานะนี้ไว้ใน DB หรือ Memory เพื่อตรวจสอบในทุก Request **Scalability และ Fault Tolerance**— คุณไม่สามารถเพิ่ม/ลดเครื่องได้ตามใจชอบ และถ้าเครื่องล่ม ข้อมูล Session ทั้งหมดในเครื่องนั้นจะหายวับไปทันที
-**ความยืดหยุ่นในการกระจายโหลด** — Load Balancer สามารถส่ง Request ไปยังเครื่องที่ว่างที่สุดได้ทันที (Least Connections/Round Robin) โดยไม่ต้องกังวลเรื่องการเชื่อมต่อค้างไว้กับเครื่องเดิม
+<summary>ดูเฉลย (คลิกเพื่อเปิด)</summary>
+
+**Stateless** เพราะสถานะการล็อกอินอยู่ฝั่ง Client (ในตัว JWT) Server ไม่ต้องเก็บไว้ใน DB หรือ Memory เพื่อตรวจสอบทุก Request
+
+**Scalability และ Fault Tolerance** เพิ่มหรือลดเครื่องตามใจไม่ได้ และถ้าเครื่องล่ม Session ทั้งหมดในเครื่องนั้นจะหายทันที
+
+**ความยืดหยุ่นในการกระจายโหลด** Load Balancer ส่ง Request ไปเครื่องที่ว่างที่สุดได้ทันที (Least Connections/Round Robin) โดยไม่ต้องห่วงว่าต้องกลับไปเครื่องเดิม
 
 </details>
 
 ---
 
-## 🤔 สะท้อนคิด (Reflect)
+## สะท้อนคิด (Reflect)
 
-> 💭"Everything is stateless until it isn't." — ภารกิจของวิศวกรคือการผลัก State ออกไปให้ไกลจาก Application logic ให้มากที่สุด เพื่อให้ระบบของคุณสามารถ"เกิดและดับ" ได้ตลอดเวลาโดยไม่มีผลกระทบต่อผู้ใช้
+"Everything is stateless until it isn't." งานของเราคือผลัก State ออกจาก Application logic ให้ไกลที่สุด เพื่อให้ระบบเกิดและดับได้ตลอดโดยไม่กระทบผู้ใช้
 
 ---
 
-## 📚 หัวข้อที่เกี่ยวข้อง (Related Topics)
+## หัวข้อที่เกี่ยวข้อง (Related Topics)
 
-🔗 - [[../Distributed/02-consistency-vs-availability|Consistency vs Availability: เมื่อ State ต้องกระจายตัว]]
+- [[02-consistency-vs-availability|Consistency vs Availability: เมื่อ State ต้องกระจายตัว]]
 - [[../Networking/01-load-balancing-l4-l7|Load Balancing: การจัดการ Sticky Session]]
 - [[../Messaging/01-google-pubsub|Pub/Sub: หัวใจของการแชร์สถานะในระบบ Real-time]]
