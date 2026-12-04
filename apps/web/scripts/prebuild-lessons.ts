@@ -24,46 +24,6 @@ const SECTION_NAMES: Record<string, string> = {
   Interview: "เทคนิคการสัมภาษณ์",
 };
 
-// ── Section type → content emoji mapping ──
-
-const SECTION_EMOJI: Record<string, string> = {
-  orient: "🎯",
-  attempt: "🧪",
-  feedback: "💬",
-  explain: "📖",
-  extend: "🔬",
-  checkpoint: "✅",
-  reflect: "🤔",
-  // Extended section types
-  scenario: "🚨",
-  analysis: "🔍",
-  timeline: "📊",
-  commands: "⌨️",
-  patterns: "🧩",
-  exercise: "💻",
-  solution: "✅",
-  resources: "🔗",
-  // Shared
-  roadmap: "🗺️",
-  list: "📋",
-  tools: "🛠️",
-  related: "📚",
-  correct: "✅",
-  partial: "⚠️",
-  incorrect: "❌",
-  search: "🔍",
-  pause: "✋",
-  celebration: "🎉",
-  folder: "📁",
-  flag: "🚩",
-  psychology: "🤔",
-  rss_feed: "📡",
-  storage: "💾",
-  analytics: "📊",
-  robot_2: "🤖",
-  timer: "⏱️",
-};
-
 // ── Material Symbols mapping (for section title chrome) ──
 
 const ICON_MAP: Record<string, string> = {
@@ -134,11 +94,11 @@ const EMOJI_TO_TYPE: Record<string, string> = {
 };
 
 function getIconHtml(type: string, className = ""): string {
-  const emoji = SECTION_EMOJI[type] || "📖";
-  if (className) {
-    return `<span class="${className}">${emoji}</span>`;
-  }
-  return emoji;
+  const name = ICON_MAP[type] || "menu_book";
+  const classes = className
+    ? `material-symbols-outlined ${className}`
+    : "material-symbols-outlined";
+  return `<span class="${classes}">${name}</span>`;
 }
 
 // ── Marked setup ──
@@ -210,7 +170,7 @@ function md(text: string, section?: string): string {
   text = text.replace(
     /\*\*(หยุดตรงนี้|ลองคิดสักครู่|หยุดคิดสักนิด|หยุดคิดสัก 30 วินาที|หยุดตรงนี้ก่อน|จดคำตอบไว้ในใจ|ลองร่างวิธีแก้ปัญหาของคุณ|คำนวณและวางกลยุทธ์ในใจก่อน|ซ้อมพูดในใจสัก 10 วินาที|หยุดคิดก่อน|หยุดและวิเคราะห์ก่อน|หยุดคิดสักครู่).*?\*\*/g,
     (match, p1) => {
-      return `**<span class="text-amber-600">✋</span> ${p1}**`;
+      return `**${getIconHtml("pause", "text-amber-600")} ${p1}**`;
     },
   );
 

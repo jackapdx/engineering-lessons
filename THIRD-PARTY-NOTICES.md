@@ -16,5 +16,5 @@ Cassandra, Google Pub/Sub) are trademarks of their owners. They appear only to n
 tools the lessons discuss, and do not imply endorsement. Per-icon sources are in
 `apps/web/public/assets/icons/icons-credits.json`.
 
-Build tools (Vite, Tailwind CSS, marked, TypeScript and others) are development
+Build tools (Vite, marked, TypeScript and others) are development
 dependencies and are not redistributed in this repository.

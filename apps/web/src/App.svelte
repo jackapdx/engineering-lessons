@@ -1,5 +1,5 @@
 <script lang="ts">
-  import './styles/global.css';
+  import './styles/app.css';
   import Layout from './lib/Layout.svelte';
   import Overview from './lib/Overview.svelte';
   import LessonView from './lib/LessonView.svelte';

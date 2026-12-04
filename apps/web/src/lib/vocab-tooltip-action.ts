@@ -21,8 +21,8 @@ function getOrCreateTip(): HTMLDivElement {
     tipEl.setAttribute('role', 'tooltip');
     tipEl.style.cssText =
       'position:fixed;z-index:9999;max-width:320px;padding:0.75rem 1rem;' +
-      'background:var(--color-surface-900);color:var(--color-surface-100);' +
-      'border-radius:0.5rem;font-size:0.8125rem;line-height:1.6;' +
+      'background:var(--surface-2);color:var(--ink);' +
+      'border-radius:0.75rem;font-size:0.8125rem;line-height:1.6;' +
       'box-shadow:0 4px 20px rgba(0,0,0,0.25);pointer-events:none;' +
       'opacity:0;transform:translateY(4px);transition:opacity 0.15s ease,transform 0.15s ease;';
     document.body.appendChild(tipEl);

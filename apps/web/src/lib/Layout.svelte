@@ -1,12 +1,12 @@
 <script lang="ts">
   let { children } = $props();
 
-  // Theme management — syncs with the anti-FOUC inline script in index.html
+  // Dark is the default. Syncs with the anti-FOUC inline script in app/index.html.
   type Theme = 'light' | 'dark';
 
   function getCurrentTheme(): Theme {
-    if (typeof document === 'undefined') return 'light';
-    return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+    if (typeof document === 'undefined') return 'dark';
+    return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
   }
 
   let theme = $state<Theme>(getCurrentTheme());
@@ -14,62 +14,47 @@
   function toggleTheme() {
     const next: Theme = theme === 'dark' ? 'light' : 'dark';
     theme = next;
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('theme', next);
-    }
-    if (next === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
+    localStorage.setItem('theme', next);
+    if (next === 'light') document.documentElement.dataset.theme = 'light';
+    else delete document.documentElement.dataset.theme;
   }
 </script>
 
-<div class="min-h-screen flex flex-col bg-surface-50 transition-colors duration-300">
-  <!-- Navbar -->
-  <nav class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-surface-200
-              dark:bg-surface-900/90 dark:border-surface-700">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
-      <a href="../" class="flex items-center gap-2 text-lg font-bold text-surface-900 dark:text-surface-100 hover:opacity-80 transition-maha no-underline" style="font-family: var(--font-family-heading); letter-spacing: -0.01em;">
-        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 dark:bg-emerald-400"></span>
-        Engineering Lessons
-      </a>
-      <div class="flex items-center gap-4">
-        <a href="#overview" class="text-sm text-surface-600 hover:text-emerald-600 dark:text-surface-400 dark:hover:text-emerald-400 transition-maha no-underline" style="font-family: var(--font-family-heading); letter-spacing: 0.02em;">
-          Lessons
-        </a>
-        <!-- Theme Toggle -->
+<div class="shell">
+  <header class="nav">
+    <div class="wrap">
+      <a class="nav__logo" href="../"><span class="mark" aria-hidden="true"></span>Engineering Lessons</a>
+      <nav class="nav__links" aria-label="เมนูหลัก">
+        <a class="nav__link nav__link--hide" href="../">หน้าแรก</a>
+        <a class="nav__link" href="#overview">บทเรียน</a>
+        <a class="nav__link nav__link--hide" href="https://github.com/jackapdx/engineering-lessons" target="_blank" rel="noopener noreferrer">GitHub</a>
         <button
+          class="icon-btn"
           onclick={toggleTheme}
-          class="p-2 rounded text-surface-500 hover:text-surface-700 hover:bg-surface-100
-                 dark:text-surface-400 dark:hover:text-surface-200 dark:hover:bg-surface-800
-                 transition-all duration-200"
           aria-label={theme === 'dark' ? 'เปลี่ยนเป็นโหมดสว่าง' : 'เปลี่ยนเป็นโหมดมืด'}
         >
           {#if theme === 'dark'}
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4.5" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
             </svg>
           {:else}
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" />
             </svg>
           {/if}
         </button>
-      </div>
+      </nav>
     </div>
-  </nav>
+  </header>
 
-  <!-- Main Content -->
-  <main class="flex-1" role="main">
+  <main class="main" id="main">
     {@render children()}
   </main>
 
-  <!-- Footer -->
-  <footer class="bg-white border-t border-surface-200 py-6 px-4 mt-auto
-                  dark:bg-surface-900 dark:border-surface-700">
-    <div class="max-w-6xl mx-auto text-center text-xs text-surface-400 dark:text-surface-500">
-      <a href="https://apdx.dev" target="_blank" rel="noopener noreferrer" class="hover:text-emerald-600 dark:hover:text-emerald-400 transition-maha">apdx.dev</a> — Built with Svelte 5
+  <footer class="footer">
+    <div class="wrap">
+      <span>เรียนฟรี ไม่ใช้เชิงพาณิชย์ · <a href="https://github.com/jackapdx/engineering-lessons/blob/main/LICENSE-CONTENT" target="_blank" rel="noopener noreferrer">CC BY-NC 4.0</a></span>
+      <a href="https://apdx.dev" target="_blank" rel="noopener noreferrer">apdx.dev</a>
     </div>
   </footer>
 </div>

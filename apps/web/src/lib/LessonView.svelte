@@ -256,15 +256,6 @@
     }
   }
 
-  function getOptionStyle(option: AttemptOption, index: number, optionLength: number): string {
-    if (!showFeedback || selectedOption === null) {
-      return 'border-surface-200 dark:border-surface-600 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:border-emerald-400 dark:hover:bg-emerald-900/20';
-    }
-    if (option.level === 'correct') return 'border-green-500 dark:border-green-600 bg-green-50 dark:bg-green-900/20';
-    if (index === selectedOption && option.level === 'incorrect') return 'border-red-500 dark:border-red-600 bg-red-50 dark:bg-red-900/20';
-    if (index === selectedOption && option.level === 'partial') return 'border-amber-500 dark:border-amber-600 bg-amber-50 dark:bg-amber-900/20';
-    return 'border-surface-200 dark:border-surface-600 opacity-60 dark:opacity-40';
-  }
 
   function highlightOnUpdate(node: HTMLElement, _step?: number) {
     // Run after DOM settles
@@ -279,306 +270,203 @@
       },
     };
   }
+
+  const stageLabels: Record<string, string> = {
+    orient: 'ปฐมนิเทศ',
+    attempt: 'ลองทำ',
+    feedback: 'ผลตอบรับ',
+    explain: 'คำอธิบาย',
+    extend: 'ขยายความ',
+    checkpoint: 'จุดตรวจสอบ',
+    reflect: 'สะท้อนคิด',
+  };
+  const stageLabel = (type: string | undefined) => (type && stageLabels[type]) || 'สะท้อนคิด';
+
+  function optionState(option: AttemptOption, index: number): string {
+    if (!showFeedback || selectedOption === null) return '';
+    if (option.level === 'correct') return 'is-correct';
+    if (index === selectedOption) return option.level === 'partial' ? 'is-partial' : 'is-incorrect';
+    return 'is-dim';
+  }
+
 </script>
 
-<div class="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+<div class="wrap ls">
   {#if loading}
-    <div class="flex items-center justify-center py-20">
-      <div class="flex flex-col items-center gap-4">
-        <svg class="mha-spinner mha-spinner-xl" fill="none" viewBox="0 0 24 24">
-          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
-          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-        </svg>
-      </div>
-    </div>
+    <div class="loading"><div class="spin" role="status" aria-label="กำลังโหลด"></div></div>
   {:else if error}
-    <div class="mha-alert mha-alert-error">
-      <div class="mha-alert-title">เกิดข้อผิดพลาด</div>
-      <div class="mha-alert-body">{error}</div>
-    </div>
-    <button onclick={() => navigate('overview')} class="mha-btn mha-btn-outline mha-btn-sm mt-4">
-      ← กลับหน้าหลัก
-    </button>
+    <div class="alert" role="alert">เกิดข้อผิดพลาด: {error}</div>
+    <button class="btn btn--line btn--sm" style="margin-top: 16px" onclick={() => navigate('overview')}>กลับหน้าบทเรียน</button>
   {:else if lesson}
-    <!-- Back + Meta -->
-    <div class="mb-6">
-      <button
-        onclick={() => navigate('overview')}
-        class="text-sm text-surface-500 dark:text-surface-400 hover:text-emerald-700 dark:hover:text-emerald-400 transition-maha cursor-pointer inline-flex items-center gap-1 mb-4"
-      >
-        ← กลับหน้าหลัก
-      </button>
+    <button class="back" onclick={() => navigate('overview')}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+      บทเรียนทั้งหมด
+    </button>
 
-      <div class="flex items-center gap-3 mb-2">
-        <div class="flex-shrink-0 w-12 h-12 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center">
-          <span class="material-symbols-outlined text-3xl text-emerald-600 dark:text-emerald-400">{lesson.meta.emoji}</span>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="mha-badge mha-badge-sm mha-badge-default">บทที่ {lesson.meta.number}</span>
-            <span class="text-xs text-surface-400 dark:text-surface-500">{lesson.meta.duration}</span>
-            {#if completed}
-              <span class="mha-badge mha-badge-sm mha-badge-success">✓ ผ่านแล้ว</span>
-            {/if}
+    <header class="ls__head">
+      <div class="ls__meta">
+        <span class="chip chip--accent">บทที่ {lesson.meta.number}</span>
+        {#if lesson.meta.duration}<span class="dur">{lesson.meta.duration}</span>{/if}
+        {#if completed}<span class="chip chip--ok">เรียนแล้ว</span>{/if}
+      </div>
+      <h1 class="ls__title">{lesson.meta.title}</h1>
+    </header>
+
+    <div class="ls__grid">
+      <aside class="rail" aria-label="ขั้นตอนของบทเรียน">
+        <p class="rail__label">ขั้นตอน</p>
+        <ol class="steps">
+          {#each mergedSections as group, gi}
+            <li>
+              <button
+                class="step"
+                class:is-done={gi < mergedCurrentIdx}
+                class:is-current={gi === mergedCurrentIdx}
+                aria-current={gi === mergedCurrentIdx ? 'step' : undefined}
+                onclick={() => goToMergedStep(gi)}
+              >
+                <i>{gi + 1}</i>{stageLabel(group.types[0])}
+              </button>
+            </li>
+          {/each}
+        </ol>
+
+        <div class="rail__bar">
+          <div class="segs">
+            {#each mergedSections as _group, gi}
+              <button
+                class="seg"
+                class:is-done={gi < mergedCurrentIdx}
+                class:is-current={gi === mergedCurrentIdx}
+                aria-label="ไปขั้นตอนที่ {gi + 1}"
+                onclick={() => goToMergedStep(gi)}
+              ></button>
+            {/each}
           </div>
-          <h1 class="text-2xl font-bold text-surface-900 dark:text-surface-100 mt-1">{lesson.meta.title}</h1>
+          <p class="rail__now">ขั้นตอนที่ {mergedCurrentIdx + 1} จาก {mergedTotalSteps} · <b>{stageLabel(currentSection?.type)}</b></p>
         </div>
-      </div>
-    </div>
+      </aside>
 
-    <!-- Step Progress (clickable — tap any step icon to jump) -->
-    <div class="mb-8">
-      <div class="flex items-center gap-1.5 mb-3">
-        {#each mergedSections as group, gi}
-          {@const types = group.types}
-          {@const firstType = types[0]}
-          {@const stepIcon = firstType === 'orient' ? 'explore' :
-            firstType === 'attempt' ? 'science' :
-            firstType === 'feedback' ? 'forum' :
-            firstType === 'explain' ? 'menu_book' :
-            firstType === 'extend' ? 'biotech' :
-            firstType === 'checkpoint' ? 'fact_check' :
-            firstType === 'reflect' ? 'psychology' : 'psychology'}
-          {@const isActive = gi === mergedCurrentIdx}
-          {@const isPast = gi < mergedCurrentIdx}
-          <div
-            class="flex-1 h-1.5 rounded-full transition-all duration-300"
-            class:bg-maha-500={isPast}
-            class:dark:bg-maha-600={isPast}
-            class:bg-maha-400={isActive}
-            class:dark:bg-maha-500={isActive}
-            class:bg-surface-200={gi > mergedCurrentIdx}
-            class:dark:bg-surface-700={gi > mergedCurrentIdx}
-          ></div>
-          <!-- svelte-ignore a11y_no_static_element_interactions -->
-          <button
-            onclick={() => goToMergedStep(gi)}
-            class="cursor-pointer transition-all duration-200 rounded-full p-0.5 -m-0.5"
-            class:hover:bg-surface-200={!isActive}
-            class:dark:hover:bg-surface-700={!isActive}
-            aria-label="ไปขั้นตอนที่ {gi + 1}"
-          >
-            <span
-              class="material-symbols-outlined text-[1rem] transition-all duration-200"
-              class:text-surface-700={gi <= mergedCurrentIdx}
-              class:dark:text-surface-300={gi <= mergedCurrentIdx}
-              class:text-surface-300={gi > mergedCurrentIdx}
-              class:dark:text-surface-600={gi > mergedCurrentIdx}
-            >{stepIcon}</span>
-          </button>
-        {/each}
-      </div>
-      <span class="text-xs text-surface-400 dark:text-surface-500 flex items-center gap-1">
-        ขั้นตอนที่ {mergedCurrentIdx + 1} จาก {mergedTotalSteps} — 
-        {#if currentSection?.type === 'orient'}<span class="material-symbols-outlined text-[0.875rem]">explore</span> ปฐมนิเทศ
-        {:else if currentSection?.type === 'attempt'}<span class="material-symbols-outlined text-[0.875rem]">science</span> ลองทำ
-        {:else if currentSection?.type === 'feedback'}<span class="material-symbols-outlined text-[0.875rem]">forum</span> ผลตอบรับ
-        {:else if currentSection?.type === 'explain'}<span class="material-symbols-outlined text-[0.875rem]">menu_book</span> คำอธิบาย
-        {:else if currentSection?.type === 'extend'}<span class="material-symbols-outlined text-[0.875rem]">biotech</span> ขยายความ
-        {:else if currentSection?.type === 'checkpoint'}<span class="material-symbols-outlined text-[0.875rem]">fact_check</span> จุดตรวจสอบ
-        {:else}<span class="material-symbols-outlined text-[0.875rem]">psychology</span> สะท้อนคิด{/if}
-      </span>
-    </div>
+      <div>
+        <article class="panel" use:highlightOnUpdate={currentStep} use:vocabTooltip>
+          <h2 class="panel__title">{@html currentSection?.title || ''}</h2>
 
-    <!-- Current Step Content -->
-    <div class="mha-card-static animate-maha-slide-up" use:highlightOnUpdate={currentStep} use:vocabTooltip>
-      <div class="mha-card-body">
-        <h2 class="text-lg font-semibold text-surface-900 dark:text-surface-100 mb-4 flex items-center gap-2">
-          {@html currentSection?.title || ''}
-        </h2>
+          {#if currentSection}
+            {#if currentSection.type === 'attempt'}
+              <div class="prose">{@html currentSection.content || ''}</div>
 
-        {#if currentSection}
-          {#if currentSection.type === 'attempt'}
-            <!-- Attempt: Show question + options -->
-            <div class="prose prose-sm max-w-none text-surface-700 dark:text-surface-300 mb-6">
-              {@html currentSection.content || ''}
-            </div>
-            <div class="bg-surface-50 dark:bg-surface-800 rounded-lg p-4 mb-4 border border-surface-200 dark:border-surface-700">
-              <p class="font-medium text-surface-900 dark:text-surface-100 mb-4">{@html currentSection.attemptQuestion || ''}</p>
-              <div class="space-y-2">
-                {#each currentSection.attemptOptions as option, i}
-                  <button
-                    onclick={() => selectOption(i)}
-                    disabled={showFeedback}
-                    class="w-full text-left p-3 rounded-lg border-2 transition-all duration-200 text-sm {getOptionStyle(option, i, currentSection.attemptOptions?.length ?? 0)}"
-                    class:cursor-pointer={!showFeedback}
-                    class:cursor-default={showFeedback}
-                  >
-                    <div class="flex items-start gap-2">
-                      <span class="flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-bold mt-0.5
-                        {showFeedback && selectedOption === i ? (option.level === 'correct' ? 'border-green-500 dark:border-green-400 text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/30' : option.level === 'partial' ? 'border-amber-500 dark:border-amber-400 text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30' : 'border-red-500 dark:border-red-400 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/30') : 'border-surface-300 dark:border-surface-500 text-surface-500 dark:text-surface-400'}">
-                        {String.fromCharCode(65 + i)}
-                      </span>
-                      <span class="flex-1">{option.text}</span>
-                    </div>
-                  </button>
-                {/each}
-              </div>
-            </div>
-
-            {#if showFeedback && selectedOption !== null}
-              {@const options = currentSection.attemptOptions ?? []}
-              {@const opt = options[selectedOption]}
-              {#if opt}
-                <div class="mha-alert {opt.level === 'correct' ? 'mha-alert-success' : opt.level === 'partial' ? 'mha-alert-warning' : 'mha-alert-error'} animate-maha-scale-in">
-                  <div class="mha-alert-body prose prose-sm max-w-none text-surface-700">{@html opt.analysis}</div>
+              <div class="note">
+                <p class="note__q">{@html currentSection.attemptQuestion || ''}</p>
+                <div class="opts">
+                  {#each currentSection.attemptOptions as option, i}
+                    <button class="opt {optionState(option, i)}" onclick={() => selectOption(i)} disabled={showFeedback}>
+                      <i>{String.fromCharCode(65 + i)}</i>
+                      <span>{option.text}</span>
+                    </button>
+                  {/each}
                 </div>
-              {/if}
-            {/if}
-
-          {:else if currentSection.type === 'checkpoint'}
-            <!-- Checkpoint -->
-            <div class="bg-blue-50 dark:bg-blue-950/30 rounded-lg p-5 border border-blue-200 dark:border-blue-800">
-              <h3 class="text-xs font-semibold text-blue-500 dark:text-blue-300 mb-4 uppercase tracking-wider">Quick Check</h3>
-              <div class="text-base text-blue-900 dark:text-blue-200 mb-5 leading-relaxed prose prose-sm max-w-none">
-                {@html currentSection.checkpointQuestion || ''}
               </div>
 
-              <!-- Note field — auto-expanding -->
-              <textarea
-                bind:value={checkpointNote}
-                placeholder="เขียนคำตอบหรือโน้ตของคุณตรงนี้... (จะไม่ถูกบันทึกถาวร)"
-                rows="4"
-                disabled={checkpointRevealed}
-                oninput={(e) => { const t = e.currentTarget as HTMLTextAreaElement; t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }}
-                class="w-full rounded-lg border border-blue-300 dark:border-blue-700 bg-white dark:bg-surface-800 px-3 py-3 text-sm text-surface-800 dark:text-surface-100 placeholder:text-surface-400 dark:placeholder:text-surface-500
-                       focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent
-                       transition-maha resize-none disabled:bg-blue-50/50 dark:disabled:bg-blue-950/20 disabled:text-surface-500 dark:disabled:text-surface-400"
-              ></textarea>
+              {#if showFeedback && selectedOption !== null}
+                {@const opt = (currentSection.attemptOptions ?? [])[selectedOption]}
+                {#if opt}
+                  <div class="verdict verdict--{opt.level}" role="status">
+                    <div class="prose">{@html opt.analysis}</div>
+                  </div>
+                {/if}
+              {/if}
 
-              <div class="flex items-center justify-between mt-3">
-                {#if !checkpointRevealed}
-                  <span class="text-xs text-blue-500 dark:text-blue-300">💭 ลองเขียนคำตอบของคุณก่อน</span>
-                  <button
-                    onclick={revealCheckpoint}
-                    class="mha-btn mha-btn-primary mha-btn-sm"
-                  >
-                    ดูเฉลย
-                  </button>
-                {:else}
-                  <span class="text-xs text-blue-500 dark:text-blue-300">💡 เปรียบเทียบคำตอบของคุณกับเฉลย</span>
+            {:else if currentSection.type === 'checkpoint'}
+              <div class="cp">
+                <p class="cp__label">Quick check</p>
+                <div class="prose">{@html currentSection.checkpointQuestion || ''}</div>
+
+                <label class="sr-only" for="cp-note">คำตอบของคุณ</label>
+                <textarea
+                  id="cp-note"
+                  bind:value={checkpointNote}
+                  placeholder="เขียนคำตอบหรือโน้ตตรงนี้ (ไม่ถูกบันทึกถาวร)"
+                  rows="4"
+                  disabled={checkpointRevealed}
+                  oninput={(e) => { const t = e.currentTarget as HTMLTextAreaElement; t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }}
+                ></textarea>
+
+                <div class="cp__row">
+                  {#if !checkpointRevealed}
+                    <span class="cp__hint">ลองเขียนคำตอบของคุณก่อน</span>
+                    <button class="btn btn--solid btn--sm" onclick={revealCheckpoint}>ดูเฉลย</button>
+                  {:else}
+                    <span class="cp__hint">เทียบคำตอบของคุณกับเฉลยด้านล่าง</span>
+                  {/if}
+                </div>
+
+                {#if checkpointRevealed}
+                  <div class="cp__answer">
+                    <p class="cp__answer-label">เฉลย</p>
+                    <div class="prose">{@html checkpointAnswer || ''}</div>
+
+                    {#if checkpointNote.trim()}
+                      <div class="cp__mine">
+                        <p class="cp__answer-label" style="color: var(--muted)">คำตอบของคุณ</p>
+                        <p>{checkpointNote}</p>
+                      </div>
+                    {/if}
+                  </div>
                 {/if}
               </div>
 
-              {#if checkpointRevealed}
-                <div class="mt-4 pt-4 border-t border-blue-200 dark:border-blue-700">
-                  <p class="text-xs font-semibold text-blue-700 dark:text-blue-300 mb-2">💡 เฉลย</p>
-                  <div class="text-sm text-surface-700 dark:text-surface-300 leading-relaxed prose prose-sm max-w-none">
-                    {@html checkpointAnswer || ''}
-                  </div>
+            {:else}
+              <div class="prose">
+                {@html currentSection.content || ''}
 
-                  {#if checkpointNote.trim()}
-                    <div class="mt-4 pt-3 border-t border-blue-200 dark:border-blue-700">
-                      <p class="text-xs font-medium text-surface-500 dark:text-surface-400 mb-1">📝 คำตอบของคุณ</p>
-                      <p class="text-sm text-surface-600 dark:text-surface-300 whitespace-pre-wrap leading-relaxed">{checkpointNote}</p>
-                    </div>
-                  {/if}
-                </div>
-              {/if}
-            </div>
-
-          {:else}
-            <!-- Other sections: show content + any trailing non-interactive sections -->
-            <div class="prose prose-sm max-w-none text-surface-700 dark:text-surface-300">
-              {@html currentSection.content || ''}
-
-              {#each trailingSections as ts}
-                <hr class="my-6" />
-                <h3>{@html ts.title || ''}</h3>
-                {@html ts.content || ''}
-              {/each}
-            </div>
-          {/if}
-        {/if}
-      </div>
-    </div>
-
-    <!-- Navigation -->
-    <div class="flex items-center justify-between mt-6">
-      <button
-        onclick={prevStep}
-        disabled={currentStep === 0}
-        class="mha-btn mha-btn-outline mha-btn-sm disabled:opacity-30 dark:disabled:opacity-40"
-      >
-        ← ย้อนกลับ
-      </button>
-
-      <div class="flex items-center gap-2">
-        {#if !isLastStep}
-          <button
-            onclick={nextStep}
-            class="mha-btn mha-btn-primary mha-btn-sm"
-          >
-            ถัดไป →
-          </button>
-        {:else}
-          <button
-            onclick={completeLesson}
-            class="mha-btn mha-btn-primary mha-btn-sm"
-            class:mha-btn-success={completed}
-            disabled={showCompletion}
-          >
-            {completed ? '✓ เรียนจบแล้ว' : '🎉 จบบทเรียน'}
-          </button>
-        {/if}
-      </div>
-    </div>
-
-    <!-- Completion screen -->
-    {#if showCompletion}
-      <div class="mt-8 animate-maha-slide-up">
-        <div class="mha-card-static p-6 sm:p-8 text-center border-2 border-green-200 dark:border-green-800">
-          <div class="text-5xl mb-3">🎉</div>
-          <h3 class="text-xl font-bold text-surface-900 dark:text-surface-100 mb-1">เรียนจบบทเรียนแล้ว!</h3>
-          <p class="text-surface-600 dark:text-surface-300 text-sm mb-6">
-            {lesson?.meta.emoji} {lesson?.meta.title}
-          </p>
-
-          {#if nextLessonMeta}
-            <button
-              onclick={goNextLesson}
-              class="mha-card text-left cursor-pointer hover:shadow-maha-md transition-all duration-200 hover:-translate-y-0.5 w-full max-w-sm mx-auto mb-4"
-            >
-              <div class="mha-card-body flex gap-3 p-4">
-                <div class="flex-shrink-0 w-10 h-10 rounded-lg bg-maha-50 dark:bg-maha-900/20 flex items-center justify-center">
-                  <span class="material-symbols-outlined text-xl text-maha-600 dark:text-maha-500">{nextLessonMeta.emoji}</span>
-                </div>
-                <div class="flex-1 min-w-0 text-left">
-                  <div class="flex items-center gap-1.5 mb-0.5">
-                    <span class="text-xs font-medium text-surface-500 dark:text-surface-300 bg-surface-100 dark:bg-surface-700 rounded px-1 py-0.5">
-                      บทที่ {nextLessonMeta.number}
-                    </span>
-                  </div>
-                  <h4 class="font-semibold text-surface-900 dark:text-surface-100 text-sm leading-snug">
-                    {nextLessonMeta.title}
-                  </h4>
-                  <p class="text-xs text-surface-500 dark:text-surface-300 mt-0.5 line-clamp-2">
-                    {nextLessonMeta.summary}
-                  </p>
-                </div>
+                {#each trailingSections as ts}
+                  <hr />
+                  <h3>{@html ts.title || ''}</h3>
+                  {@html ts.content || ''}
+                {/each}
               </div>
-            </button>
-            <div class="flex items-center justify-center gap-2">
-              <button onclick={goNextLesson} class="mha-btn mha-btn-primary mha-btn-sm">
-                ไปบทเรียนถัดไป →
-              </button>
-              <button onclick={() => navigate('overview')} class="mha-btn mha-btn-secondary mha-btn-sm">
-                กลับหน้าหลัก
-              </button>
-            </div>
+            {/if}
+          {/if}
+        </article>
+
+        <div class="pager">
+          <button class="btn btn--line" onclick={prevStep} disabled={currentStep === 0}>ย้อนกลับ</button>
+          {#if !isLastStep}
+            <button class="btn btn--solid" onclick={nextStep}>ถัดไป</button>
           {:else}
-            <p class="text-surface-600 dark:text-surface-300 text-sm mb-4">
-              🏆 คุณเรียนครบทุกบทเรียนแล้ว!
-            </p>
-            <button onclick={() => { sessionStorage.setItem('scroll-to-done', '1'); navigate('overview'); }} class="mha-btn mha-btn-primary mha-btn-sm">
-              กลับหน้าหลัก
+            <button class="btn btn--solid" onclick={completeLesson} disabled={showCompletion}>
+              {completed ? 'เรียนจบแล้ว' : 'จบบทเรียน'}
             </button>
           {/if}
         </div>
+
+        {#if showCompletion}
+          <div class="done" role="status">
+            <div class="done__tick">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            </div>
+            <h3>จบบทเรียนแล้ว</h3>
+            <p class="done__name">{lesson.meta.title}</p>
+
+            {#if nextLessonMeta}
+              <button class="done__next" onclick={goNextLesson}>
+                <span class="chip">บทที่ {nextLessonMeta.number}</span>
+                <b>{nextLessonMeta.title}</b>
+                {#if nextLessonMeta.summary}<small>{nextLessonMeta.summary}</small>{/if}
+              </button>
+              <div class="done__actions">
+                <button class="btn btn--solid btn--sm" onclick={goNextLesson}>ไปบทถัดไป</button>
+                <button class="btn btn--line btn--sm" onclick={() => navigate('overview')}>กลับหน้าบทเรียน</button>
+              </div>
+            {:else}
+              <p class="done__name">คุณเรียนครบทุกบทแล้ว</p>
+              <div class="done__actions">
+                <button class="btn btn--solid btn--sm" onclick={() => { sessionStorage.setItem('scroll-to-done', '1'); navigate('overview'); }}>กลับหน้าบทเรียน</button>
+              </div>
+            {/if}
+          </div>
+        {/if}
       </div>
-    {/if}
+    </div>
   {/if}
-  
 </div>
-
-

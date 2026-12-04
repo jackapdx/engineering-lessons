@@ -1,4 +1,3 @@
-import tailwindcss from "@tailwindcss/vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig, type Plugin } from "vite";
 import { spawn } from "node:child_process";
@@ -60,7 +59,7 @@ export default defineConfig({
   // GitHub Pages serves the project at /<repo>/; the workflow sets BASE_PATH.
   base: process.env.BASE_PATH ?? "/",
   clearScreen: false,
-  plugins: [svelte(), tailwindcss(), lessonWatchPlugin()],
+  plugins: [svelte(), lessonWatchPlugin()],
   build: {
     outDir: "dist",
     // public/assets holds the landing page's kit, so hashed bundles go elsewhere.

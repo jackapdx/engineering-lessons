@@ -32,7 +32,7 @@
 ## Tech Stack
 
 - Frontend: Svelte 5 (runes) + Vite 8
-- Styling: Tailwind CSS v4
+- Styling: plain CSS in `apps/web/src/styles/app.css`, same tokens as the landing page (see `DESIGN.md`)
 - Pre-render: Bun script + marked
 - Tooling: Bun workspaces (`bun fmt`), oxlint
 - Hosting: GitHub Pages, deployed by `.github/workflows/pages.yml` (builds with `BASE_PATH=/<repo>/`; keep landing links relative, never `/app/`)

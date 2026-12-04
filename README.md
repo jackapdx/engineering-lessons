@@ -16,7 +16,7 @@ lessons/*.md ──[prebuild]──► lessons-data.ts ──[vite build]──�
 | Layer | Technology |
 |---|---|
 | Frontend | Svelte 5 (runes) + Vite 8 |
-| Styling | Tailwind CSS v4 |
+| Styling | Plain CSS, one stylesheet (`apps/web/src/styles/app.css`) |
 | Types | TypeScript |
 | Pre-render | Bun script + marked |
 | Tooling | Bun (incl. `bun fmt`), Oxlint |
