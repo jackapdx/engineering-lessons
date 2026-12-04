@@ -1,11 +1,10 @@
 <script lang="ts">
   import './styles/global.css';
   import Layout from './lib/Layout.svelte';
-  import Landing from './lib/Landing.svelte';
   import Overview from './lib/Overview.svelte';
   import LessonView from './lib/LessonView.svelte';
 
-  type Route = 'landing' | 'overview' | 'lesson';
+  type Route = 'overview' | 'lesson';
 
   let currentRoute = $state<Route>(routeFromHash());
   let currentSlug = $state(slugFromHash());
@@ -13,7 +12,7 @@
 
   function routeFromHash(): Route {
     const hash = window.location.hash.slice(1);
-    if (!hash) return 'landing';
+    if (!hash) return 'overview';
     // Strip section fragment before checking prefix
     const main = hash.split('#')[0];
     if (main.startsWith('lesson/')) return 'lesson';
@@ -53,13 +52,11 @@
 </script>
 
 <Layout>
-  {#if currentRoute === 'landing'}
-    <Landing {navigate} />
-  {:else if currentRoute === 'overview'}
+  {#if currentRoute === 'overview'}
     <Overview {navigate} />
   {:else if currentRoute === 'lesson' && currentSlug}
     <LessonView slug={currentSlug} sectionHash={currentSection} {navigate} />
   {:else}
-    <Landing {navigate} />
+    <Overview {navigate} />
   {/if}
 </Layout>

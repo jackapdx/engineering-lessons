@@ -30,10 +30,10 @@
   <nav class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-surface-200
               dark:bg-surface-900/90 dark:border-surface-700">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
-      <button onclick={() => { window.location.hash = ''; window.location.reload(); }} class="flex items-center gap-2 text-lg font-bold text-surface-900 dark:text-surface-100 hover:opacity-80 transition-maha border-0 bg-transparent cursor-pointer" style="font-family: var(--font-family-heading); letter-spacing: -0.01em;">
+      <a href="../" class="flex items-center gap-2 text-lg font-bold text-surface-900 dark:text-surface-100 hover:opacity-80 transition-maha no-underline" style="font-family: var(--font-family-heading); letter-spacing: -0.01em;">
         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 dark:bg-emerald-400"></span>
-        System Design
-      </button>
+        Engineering Lessons
+      </a>
       <div class="flex items-center gap-4">
         <a href="#overview" class="text-sm text-surface-600 hover:text-emerald-600 dark:text-surface-400 dark:hover:text-emerald-400 transition-maha no-underline" style="font-family: var(--font-family-heading); letter-spacing: 0.02em;">
           Lessons

@@ -57,10 +57,20 @@ function lessonWatchPlugin(): Plugin {
 }
 
 export default defineConfig({
+  // GitHub Pages serves the project at /<repo>/; the workflow sets BASE_PATH.
+  base: process.env.BASE_PATH ?? "/",
   clearScreen: false,
   plugins: [svelte(), tailwindcss(), lessonWatchPlugin()],
   build: {
     outDir: "dist",
+    // public/assets holds the landing page's kit, so hashed bundles go elsewhere.
+    assetsDir: "_app",
+    rollupOptions: {
+      input: {
+        landing: resolve(__dirname, "index.html"),
+        app: resolve(__dirname, "app/index.html"),
+      },
+    },
   },
   server: {
     port: 5173,

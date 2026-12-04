@@ -38,3 +38,8 @@ coverage/
 bun.lock.hash
 
 .obsidian
+
+# design-skill run artefacts (the waiver record stays)
+apps/web/.taste-skill/*
+!apps/web/.taste-skill/waivers.json
+apps/web/shots/

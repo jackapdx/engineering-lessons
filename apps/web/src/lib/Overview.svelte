@@ -149,9 +149,9 @@
   {:else if overview}
     <!-- Hero -->
     <div class="text-center mb-10 animate-maha-slide-up">
-      <button onclick={() => navigate('')} class="inline-block text-xs text-surface-400 hover:text-emerald-600 dark:text-surface-500 dark:hover:text-emerald-400 transition-maha mb-4 border-0 bg-transparent cursor-pointer" style="font-family: var(--font-family-heading); letter-spacing: 0.05em;">
+      <a href="../" class="inline-block text-xs text-surface-400 hover:text-emerald-600 dark:text-surface-500 dark:hover:text-emerald-400 transition-maha mb-4 no-underline" style="font-family: var(--font-family-heading); letter-spacing: 0.05em;">
         ← Home
-      </button>
+      </a>
       <h1 class="text-3xl sm:text-4xl font-bold text-surface-900 dark:text-surface-100 mb-3 tracking-tight" style="font-family: var(--font-family-heading); letter-spacing: -0.02em;">
         {overview.title}
       </h1>
