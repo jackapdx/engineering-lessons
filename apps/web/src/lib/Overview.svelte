@@ -2,7 +2,7 @@
   import { listLessons, buildQuiz, type QuizQuestion } from './lessons-api';
   import { isCompleted, resetProgress, getCompletedCount, getCompletedSlugs, getHideCompleted, setHideCompleted } from './progress-store';
   import FlashQuiz from './FlashQuiz.svelte';
-  import type { LessonMeta } from 'shared';
+  import type { LessonMeta } from './types';
 
   let { navigate }: { navigate: (to: string) => void } = $props();
 

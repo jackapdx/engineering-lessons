@@ -3,7 +3,7 @@
   import { highlightCodeBlocks } from './syntax-highlight';
   import { isCompleted, markCompleted } from './progress-store';
   import { vocabTooltip } from './vocab-tooltip-action';
-  import type { Lesson, LessonMeta, AttemptOption } from 'shared';
+  import type { Lesson, LessonMeta, AttemptOption } from './types';
   let { slug, navigate, sectionHash = '' }: { slug: string; navigate: (to: string) => void; sectionHash?: string } = $props();
 
   let lesson = $state<Lesson | null>(null);

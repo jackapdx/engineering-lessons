@@ -717,7 +717,7 @@ After writing the lesson file(s):
 1. **Self-review against Core Philosophy** — verify zero sales language, every claim has source, every tool has trade-off
 2. **Update the knowledge graph** — add new nodes/edges to any affected overview `🗺️` sections
 3. **Update wikilinks** — existing lessons' `📚 หัวข้อที่เกี่ยวข้อง` should link to new lessons
-4. **Run prebuild:** `cd apps/web && bun run prebuild` (from the `learning-loop-app` directory)
+4. **Run prebuild:** `cd apps/web && bun run prebuild` (from the repo root)
 5. **Verify in app:** the lesson appears in overview, quiz questions work, next-lesson flow works
 6. **Test checkpoint:** note field reveals correct answer with reasoning
 7. **Test search:** lesson is findable by title, summary, and tags

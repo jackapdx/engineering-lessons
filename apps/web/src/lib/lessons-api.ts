@@ -3,7 +3,7 @@
  * All data is statically pre-rendered at build time by scripts/prebuild-lessons.ts.
  */
 import { overviewData, lessonsMap } from "./lessons-data";
-import type { Lesson, LessonMeta } from "shared";
+import type { Lesson, LessonMeta } from "./types";
 
 export interface OverviewResult {
   overview: { title: string; subtitle: string; description: string; totalLessons: number };
